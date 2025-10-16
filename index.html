@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>線上五子棋</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #78350f;
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            padding: 2rem;
+        }
+
+        .menu-section {
+            text-align: center;
+        }
+
+        .menu-section h2 {
+            color: #1f2937;
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .menu-section p {
+            color: #6b7280;
+            margin-bottom: 2rem;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .menu-button {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 2rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .menu-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .menu-button.green {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .menu-button.green:hover {
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .menu-button svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1rem;
+        }
+
+        .menu-button h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .menu-button p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            color: white;
+            margin: 0;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .btn {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+            margin-left: 0.5rem;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .room-info {
+            background: #dbeafe;
+            padding: 1.5rem;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .room-id {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2563eb;
+            font-family: monospace;
+            letter-spacing: 0.2rem;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 0.8rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .copy-btn:hover {
+            background: #2563eb;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .status-connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-waiting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .current-turn {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: #f3f4f6;
+            border-radius: 10px;
+        }
+
+        .winner-message {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 1.3rem;
+        }
+
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .board {
+            display: inline-block;
+            background: #fbbf24;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .board-grid {
+            display: grid;
+            gap: 0;
+            background-image: 
+                repeating-linear-gradient(0deg, #d97706 0px, #d97706 1px, transparent 1px, transparent 40px),
+                repeating-linear-gradient(90deg, #d97706 0px, #d97706 1px, transparent 1px, transparent 40px);
+        }
+
+        .cell {
+            width: 40px;
+            height: 40px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .cell:hover:not(.has-stone):not(:disabled) {
+            background: rgba(251, 191, 36, 0.3);
+        }
+
+        .cell:disabled {
+            cursor: not-allowed;
+        }
+
+        .stone {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+        }
+
+        .stone.black {
+            background: #1f2937;
+        }
+
+        .stone.white {
+            background: white;
+            border: 2px solid #d1d5db;
+        }
+
+        .stone.last-move {
+            animation: pulse 1s ease-in-out;
+            box-shadow: 0 0 0 4px #fbbf24;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .star-point {
+            width: 8px;
+            height: 8px;
+            background: #78350f;
+            border-radius: 50%;
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .hint {
+            text-align: center;
+            color: #6b7280;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            text-align: center;
+            color: #6b7280;
+            margin-top: 1rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .cell {
+                width: 30px;
+                height: 30px;
+            }
+
+            .stone {
+                width: 24px;
+                height: 24px;
+            }
+
+            .board-grid {
+                background-size: 30px 30px;
+            }
+
+            .room-id {
+                font-size: 1.2rem;
+                letter-spacing: 0.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>線上五子棋 ⚫⚪</h1>
+
+        <!-- 主選單 -->
+        <div id="menuScreen" class="card">
+            <div class="menu-section">
+                <h2>選擇遊戲模式</h2>
+                <p>真正的線上對戰 - 可跨裝置遊玩！</p>
+                
+                <div class="menu-grid">
+                    <div class="menu-button" onclick="createRoom()">
+                        <svg fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                        </svg>
+                        <h3>創建房間</h3>
+                        <p>創建房間並邀請朋友</p>
+                    </div>
+
+                    <div class="menu-button green">
+                        <svg fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        <h3>加入房間</h3>
+                        <div class="input-group" style="margin-top: 1rem;">
+                            <input type="text" id="joinRoomInput" placeholder="輸入房間ID">
+                        </div>
+                        <button class="btn btn-primary" onclick="joinRoom()">加入遊戲</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 創建房間畫面 -->
+        <div id="createScreen" class="card hidden">
+            <div class="menu-section">
+                <h2>房間已創建！</h2>
+                <p>分享此房間ID給你的朋友</p>
+                
+                <div class="room-info">
+                    <p style="color: #1e40af; margin-bottom: 0.5rem;">房間ID</p>
+                    <div class="room-id">
+                        <span id="displayRoomId"></span>
+                        <button class="copy-btn" onclick="copyRoomId()">
+                            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="copyMessage" class="hidden" style="color: #059669; margin-top: 0.5rem;">✓ 已複製到剪貼簿！</p>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <div class="status-badge status-waiting" id="waitingStatus">
+                        ⏳ 等待對手加入...
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <div class="status-badge" style="background: #1f2937; color: white;">
+                        你的顏色: ⚫ 黑色 (先手)
+                    </div>
+                </div>
+
+                <button class="btn btn-secondary" onclick="backToMenu()">返回</button>
+            </div>
+        </div>
+
+        <!-- 遊戲畫面 -->
+        <div id="gameScreen" class="card hidden">
+            <div class="game-header">
+                <div style="font-size: 0.9rem;">
+                    <span style="color: #6b7280;">房間ID: </span>
+                    <span style="font-family: monospace; font-weight: bold;" id="gameRoomId"></span>
+                </div>
+                <div class="status-badge" id="connectionStatus">
+                    ● 連接中...
+                </div>
+                <div style="text-align: right;">
+                    <div style="color: #6b7280; font-size: 0.9rem;">你的顏色</div>
+                    <div style="font-weight: bold; font-size: 1.1rem;" id="playerColorDisplay"></div>
+                </div>
+            </div>
+
+            <div id="currentTurnDisplay" class="current-turn"></div>
+
+            <div class="board-container">
+                <div class="board">
+                    <div class="board-grid" id="gameBoard"></div>
+                </div>
+            </div>
+
+            <div class="game-controls">
+                <button class="btn btn-primary" onclick="resetGame()">
+                    🔄 重新開始
+                </button>
+                <button class="btn btn-secondary" onclick="backToMenu()">
+                    返回主選單
+                </button>
+            </div>
+
+            <div class="hint">
+                💡 提示：五顆同色棋子連成一線即獲勝
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BOARD_SIZE = 15;
+        let board = [];
+        let currentPlayer = 'black';
+        let winner = null;
+        let roomId = '';
+        let playerColor = null;
+        let peer = null;
+        let connection = null;
+        let connected = false;
+        let lastMove = null;
+
+        // 初始化棋盤
+        function initBoard() {
+            board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+            currentPlayer = 'black';
+            winner = null;
+            lastMove = null;
+        }
+
+        // 創建 Peer 連線
+        function createRoom() {
+            // 生成隨機 ID
+            roomId = 'gomoku-' + Math.random().toString(36).substring(2, 15);
+            playerColor = 'black';
+            
+            document.getElementById('displayRoomId').textContent = roomId;
+            showScreen('createScreen');
+            
+            // 創建 Peer
+            peer = new Peer(roomId);
+            
+            peer.on('open', (id) => {
+                console.log('房間已創建:', id);
+            });
+            
+            peer.on('connection', (conn) => {
+                connection = conn;
+                setupConnection();
+                
+                // 更新狀態
+                document.getElementById('waitingStatus').textContent = '✓ 對手已加入！';
+                document.getElementById('waitingStatus').className = 'status-badge status-connected';
+                
+                // 自動開始遊戲
+                setTimeout(() => {
+                    startGame();
+                }, 1000);
+            });
+
+            peer.on('error', (err) => {
+                console.error('Peer 錯誤:', err);
+                alert('連線發生錯誤，請重試');
+            });
+        }
+
+        // 加入房間
+        function joinRoom() {
+            const input = document.getElementById('joinRoomInput').value.trim();
+            if (!input) {
+                alert('請輸入房間ID');
+                return;
+            }
+            
+            roomId = input;
+            playerColor = 'white';
+            
+            // 創建臨時 Peer
+            peer = new Peer();
+            
+            peer.on('open', () => {
+                // 連接到房間
+                connection = peer.connect(roomId);
+                setupConnection();
+                
+                document.getElementById('gameRoomId').textContent = roomId;
+                document.getElementById('playerColorDisplay').textContent = '⚪ 白色';
+                
+                initBoard();
+                renderBoard();
+                showScreen('gameScreen');
+            });
+
+            peer.on('error', (err) => {
+                console.error('連線錯誤:', err);
+                alert('無法連線到房間，請確認房間ID是否正確');
+            });
+        }
+
+        // 設置連線
+        function setupConnection() {
+            connection.on('open', () => {
+                connected = true;
+                updateConnectionStatus();
+                console.log('已連線到對手');
+                
+                // 如果是加入者，請求同步遊戲狀態
+                if (playerColor === 'white') {
+                    connection.send({
+                        type: 'sync_request'
+                    });
+                }
+            });
+            
+            connection.on('data', (data) => {
+                handleMessage(data);
+            });
+            
+            connection.on('close', () => {
+                connected = false;
+                updateConnectionStatus();
+                alert('對手已離線');
+            });
+
+            connection.on('error', (err) => {
+                console.error('連線錯誤:', err);
+            });
+        }
+
+        // 處理收到的訊息
+        function handleMessage(data) {
+            if (data.type === 'move') {
+                board = data.board;
+                currentPlayer = data.nextPlayer;
+                lastMove = data.move;
+                
+                if (checkWinner(data.board, data.move.row, data.move.col)) {
+                    winner = data.move.color;
+                }
+                
+                renderBoard();
+            } else if (data.type === 'reset') {
+                initBoard();
+                renderBoard();
+            } else if (data.type === 'sync_request') {
+                // 發送當前遊戲狀態
+                connection.send({
+                    type: 'sync',
+                    board: board,
+                    currentPlayer: currentPlayer,
+                    winner: winner,
+                    lastMove: lastMove
+                });
+            } else if (data.type === 'sync') {
+                board = data.board;
+                currentPlayer = data.currentPlayer;
+                winner = data.winner;
+                lastMove = data.lastMove;
+                renderBoard();
+            }
+        }
+
+        // 更新連接狀態
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connectionStatus');
+            if (connected) {
+                statusEl.className = 'status-badge status-connected';
+                statusEl.textContent = '● 已連接';
+            } else {
+                statusEl.className = 'status-badge status-disconnected';
+                statusEl.textContent = '● 未連接';
+            }
+        }
+
+        // 複製房間ID
+        function copyRoomId() {
+            navigator.clipboard.writeText(roomId).then(() => {
+                const msg = document.getElementById('copyMessage');
+                msg.classList.remove('hidden');
+                setTimeout(() => msg.classList.add('hidden'), 2000);
+            });
+        }
+
+        // 開始遊戲
+        function startGame() {
+            document.getElementById('gameRoomId').textContent = roomId;
+            document.getElementById('playerColorDisplay').textContent = '⚫ 黑色';
+            initBoard();
+            renderBoard();
+            showScreen('gameScreen');
+        }
+
+        // 渲染棋盤
+        function renderBoard() {
+            const boardEl = document.getElementById('gameBoard');
+            boardEl.innerHTML = '';
+            boardEl.style.gridTemplateColumns = `repeat(${BOARD_SIZE}, 40px)`;
+            boardEl.style.gridTemplateRows = `repeat(${BOARD_SIZE}, 40px)`;
+
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                for (let j = 0; j < BOARD_SIZE; j++) {
+                    const cell = document.createElement('button');
+                    cell.className = 'cell';
+                    cell.onclick = () => makeMove(i, j);
+                    
+                    if (board[i][j]) {
+                        cell.classList.add('has-stone');
+                        cell.disabled = true;
+                        const stone = document.createElement('div');
+                        stone.className = `stone ${board[i][j]}`;
+                        
+                        if (lastMove && lastMove.row === i && lastMove.col === j) {
+                            stone.classList.add('last-move');
+                        }
+                        
+                        cell.appendChild(stone);
+                    } else if (winner || currentPlayer !== playerColor || !connected) {
+                        cell.disabled = true;
+                    }
+
+                    // 星位
+                    if (([3, 11].includes(i) && [3, 11].includes(j)) || (i === 7 && j === 7)) {
+                        if (!board[i][j]) {
+                            const star = document.createElement('div');
+                            star.className = 'star-point';
+                            cell.appendChild(star);
+                        }
+                    }
+
+                    boardEl.appendChild(cell);
+                }
+            }
+
+            updateTurnDisplay();
+        }
+
+        // 更新回合顯示
+        function updateTurnDisplay() {
+            const displayEl = document.getElementById('currentTurnDisplay');
+            
+            if (winner) {
+                displayEl.className = 'current-turn winner-message';
+                displayEl.textContent = `🎉 ${winner === 'black' ? '⚫ 黑色' : '⚪ 白色'} 獲勝！${winner === playerColor ? ' 恭喜你贏了！' : ''}`;
+            } else {
+                displayEl.className = 'current-turn';
+                const icon = currentPlayer === 'black' ? '⚫' : '⚪';
+                const text = currentPlayer === playerColor ? '輪到你了！' : '等待對手...';
+                displayEl.textContent = `${icon} ${text}`;
+            }
+        }
+
+        // 落子
+        function makeMove(row, col) {
+            if (board[row][col] || winner || currentPlayer !== playerColor || !connected) return;
+
+            board[row][col] = currentPlayer;
+            lastMove = { row, col, color: currentPlayer };
+
+            if (checkWinner(board, row, col)) {
+                winner = currentPlayer;
+            }
+
+            const nextPlayer = currentPlayer === 'black' ? 'white' : 'black';
+            
+            // 發送移動
+            if (connection && connected) {
+                connection.send({
+                    type: 'move',
+                    board: board,
+                    move: lastMove,
+                    nextPlayer: nextPlayer
+                });
+            }
+
+            currentPlayer = nextPlayer;
+            renderBoard();
+        }
+
+        // 檢查獲勝
+        function checkWinner(currentBoard, row, col) {
+            const color = currentBoard[row][col];
+            if (!color) return false;
+
+            const directions = [
+                [[0, 1], [0, -1]],
+                [[1, 0], [-1, 0]],
+                [[1, 1], [-1, -1]],
+                [[1, -1], [-1, 1]]
+            ];
+
+            for (const [dir1, dir2] of directions) {
+                let count = 1;
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dir1[0] * i;
+                    const newCol = col + dir1[1] * i;
+                    if (newRow >= 0 && newRow < BOARD_SIZE && newCol >= 0 && newCol < BOARD_SIZE && 
+                        currentBoard[newRow][newCol] === color) {
+                        count++;
+                    } else break;
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const newRow = row + dir2[0] * i;
+                    const newCol = col + dir2[1] * i;
+                    if (newRow >= 0 && newRow < BOARD_SIZE && newCol >= 0 && newCol < BOARD_SIZE && 
+                        currentBoard[newRow][newCol] === color) {
+                        count++;
+                    } else break;
+                }
+                
+                if (count >= 5) return true;
+            }
+            return false;
+        }
+
+        // 重置遊戲
+        function resetGame() {
+            initBoard();
+            renderBoard();
+            
+            if (connection && connected) {
+                connection.send({ type: 'reset' });
+            }
+        }
+
+        // 返回主選單
+        function backToMenu() {
+            if (connection) {
+                connection.close();
+            }
+            if (peer) {
+                peer.destroy();
+            }
+            connected = false;
+            roomId = '';
+            playerColor = null;
+            peer = null;
+            connection = null;
+            document.getElementById('joinRoomInput').value = '';
+            showScreen('menuScreen');
+        }
+
+        // 切換畫面
+        function showScreen(screenId) {
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('createScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // 初始化
+        initBoard();
+    </script>
+</body>
+</html>
